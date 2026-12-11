@@ -11,39 +11,76 @@ namespace Library.Infrastructure.Repositories
         private readonly string _path = @"C:\Users\VENTURY\source\repos\LibraryApp\Library.Infrastructure\Data\User.txt";
 
 
+        public void AddUser(User user)
+        {
+            int maxId = GetAllUsers().Max(x => x.Id);
+            user.Id = maxId + 1;
+            File.AppendAllLines(_path, [user.ToString()]);
+        }
+
+
         public List<User> GetAllUsers()
         {
-            var users = new List<User>();
-            var lines = File.ReadAllLines(_path);
+            List<User> users = new();
 
+            var lines = File.ReadAllLines(_path);
             foreach (var item in lines)
             {
-                var parts = item.Split('|');  
-
-                User user = new User();
-
+                var parts = item.Split("|");
+                User user = new();
                 user.Id = int.Parse(parts[0]);
-                user.Name = parts[1];
+                user.UserName = parts[1];
                 user.Email = parts[2];
                 user.Password = parts[3];
-
+                user.IsActive = bool.Parse(parts[4]);
+                user.VerificationCode = parts[5];
+                user.IsVerified = bool.Parse(parts[6]);
+                user.Role = (UserRole)Enum.Parse(typeof(UserRole), parts[7]);
                 users.Add(user);
             }
 
             return users;
-
         }
 
-
-
-        public void AddUser(User user)
+        public User GetUserById(int id)
         {
-
-            string newLine = user.ToString();
-
-            File.AppendAllLines(_path, [newLine]);
+            var users = GetAllUsers();
+            return users.FirstOrDefault(u => u.Id == id);
+        }
+        public User GetUserByEmail(string email)
+        {
+            var users = GetAllUsers();
+            return users.FirstOrDefault(u => u.Email == email);
         }
 
 
+
+        
+        public void UpdateUser(User user)
+        {
+            var users = GetAllUsers();
+
+            
+
+            var existingUser = users.FirstOrDefault(u => u.Id == user.Id);
+            existingUser.UserName = user.UserName;
+            existingUser.Email = user.Email;
+            existingUser.Password = user.Password;
+            existingUser.IsActive = user.IsActive;
+            existingUser.VerificationCode = user.VerificationCode;
+            existingUser.IsVerified = user.IsVerified;
+            existingUser.Role = user.Role;
+
+
+            File.WriteAllLines(_path, users.Select(u => u.ToString()));
+        }
+
+        public void DeleteUser(int id)
+        {
+            var users = GetAllUsers();
+            var userToDelete = GetUserById(id);
+            users.Remove(userToDelete);
+            File.WriteAllLines(_path, users.Select(u => u.ToString()));
+        }
     }
 }
