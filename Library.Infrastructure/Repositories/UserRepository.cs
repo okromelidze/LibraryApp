@@ -13,7 +13,8 @@ namespace Library.Infrastructure.Repositories
 
         public void AddUser(User user)
         {
-            int maxId = GetAllUsers().Max(x => x.Id);
+            var users = GetAllUsers();
+            int maxId = users.Count == 0 ? 0 : users.Max(x => x.Id);
             user.Id = maxId + 1;
             File.AppendAllLines(_path, [user.ToString()]);
         }

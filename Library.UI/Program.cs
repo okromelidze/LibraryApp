@@ -12,8 +12,9 @@ namespace Library.UI
         static void Main(string[] args)
         {
             IUserRepository userRepository = new UserRepository();
+            IEmailService emailService = new EmailService();
 
-            IUserService userService = new UserService(userRepository);
+            IUserService userService = new UserService(userRepository,emailService);
 
 
             MainMenu menu = new MainMenu(userService);

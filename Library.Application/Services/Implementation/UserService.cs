@@ -11,16 +11,22 @@ namespace Library.Application.Services.Implementation
     {
 
         private readonly IUserRepository _userRepository;
+        private readonly IEmailService _emailService;
 
-        public UserService(IUserRepository userRepository)
+        public UserService(IUserRepository userRepository, IEmailService emailService)
         {
             _userRepository = userRepository;
+            _emailService = emailService;
         }
 
         public void RegisterUser(User user)
         {
             // todo validationns
             _userRepository.AddUser(user);
+
+            _emailService.SendEmail(user.Email, "Welcome to Our Library", $"Your verification code is: {user.VerificationCode}");
+
+
         }
 
 

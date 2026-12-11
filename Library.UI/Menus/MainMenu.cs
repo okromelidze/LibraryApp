@@ -1,4 +1,5 @@
-﻿using Library.Application.Services.Interfaces;
+﻿using Library.Application.Services.Implementation;
+using Library.Application.Services.Interfaces;
 using Library.Domain.Models;
 using System;
 using System.Collections.Generic;
@@ -22,7 +23,7 @@ namespace Library.UI.Menus
             string choice = "";
             while (choice != "0")
             {
-                Console.WriteLine("Welcome to the Cinema Application!");
+                Console.WriteLine("Welcome to the Library Application!");
                 Console.WriteLine("Please select an option:");
                 Console.WriteLine("1. Register");
                 Console.WriteLine("2. Login");
@@ -90,6 +91,10 @@ namespace Library.UI.Menus
             Console.WriteLine("Enter user password");
             string password = Console.ReadLine();
             _userService.LogInUser(email, password);
+
+
+            
+
         }
 
 
