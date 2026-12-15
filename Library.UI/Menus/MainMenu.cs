@@ -25,7 +25,7 @@ namespace Library.UI.Menus
             string choice = "";
             while (choice != "0")
             {
-                Console.WriteLine("Welcome to the Cinema Application!");
+                Console.WriteLine("Welcome to the Library Application!");
                 Console.WriteLine("Please select an option:");
                 Console.WriteLine("1. Register");
                 Console.WriteLine("2. Login");
