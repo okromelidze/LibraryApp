@@ -13,7 +13,7 @@ namespace Library.Application.Services.Implementation
         {
             SmtpClient client = new SmtpClient("smtp.gmail.com", 587);
             client.UseDefaultCredentials = false;
-            client.Credentials = new NetworkCredential("bla349141@gmail.com", "ytjg gpag ymmz yyda");
+            client.Credentials = new NetworkCredential("bla349141@gmail.com", "lyte ojfb hhis eavb");
             client.EnableSsl = true;
 
 

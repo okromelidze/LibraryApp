@@ -1,6 +1,7 @@
 ﻿using Library.Application.Services.Implementation;
 using Library.Application.Services.Interfaces;
 using Library.Domain.Models;
+using Library.Infrastructure.Repositories;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -10,10 +11,11 @@ namespace Library.UI.Menus
     public class MainMenu
     {
         private readonly IUserService _userService;
-
-        public MainMenu(IUserService userService)
+        private readonly LogRepository _logRepository;
+        public MainMenu(IUserService userService, LogRepository logRepository)
         {
             _userService = userService;
+            _logRepository = logRepository;
         }
 
         public void Show()
@@ -23,7 +25,7 @@ namespace Library.UI.Menus
             string choice = "";
             while (choice != "0")
             {
-                Console.WriteLine("Welcome to the Library Application!");
+                Console.WriteLine("Welcome to the Cinema Application!");
                 Console.WriteLine("Please select an option:");
                 Console.WriteLine("1. Register");
                 Console.WriteLine("2. Login");
@@ -36,14 +38,17 @@ namespace Library.UI.Menus
                 {
                     case "1":
                         RegisterUser();
+                        //_logRepository.Log("User registration attempted.");
                         Console.WriteLine("Registration selected.");
                         break;
                     case "2":
                         LoginUser();
+                        //_logRepository.Log("User login attempted.");
                         Console.WriteLine("Login selected.");
                         break;
                     case "3":
                         VerifyUser();
+                        //_logRepository.Log("User verification attempted.");
                         Console.WriteLine("Verification selected.");
                         break;
                     case "0":
@@ -66,7 +71,7 @@ namespace Library.UI.Menus
             Console.WriteLine("Enter user name");
             user.UserName = Console.ReadLine();
             Console.WriteLine("Enter user password");
-            //user.Password = Console.ReadLine(); // hash
+            
             user.Password = BCrypt.Net.BCrypt.HashPassword(Console.ReadLine());
             Console.WriteLine("Enter user email");
             user.Email = Console.ReadLine();
@@ -79,8 +84,8 @@ namespace Library.UI.Menus
             user.Role = Enum.Parse<UserRole>(Console.ReadLine());
 
 
-
             _userService.RegisterUser(user);
+            _logRepository.Log($"User {user.Email} registered with verification code {user.VerificationCode}.");
         }
 
 
@@ -91,9 +96,7 @@ namespace Library.UI.Menus
             Console.WriteLine("Enter user password");
             string password = Console.ReadLine();
             _userService.LogInUser(email, password);
-
-
-            
+            _logRepository.Log($"User {email} logged in.");
 
         }
 
@@ -112,12 +115,14 @@ namespace Library.UI.Menus
                 user.IsVerified = true;
                 _userService.UpdateUser(user);
                 Console.WriteLine("User verified successfully");
+                _logRepository.Log($"User {email} verified successfully.");
             }
             else
             {
                 Console.WriteLine("Invalid verification code");
+                _logRepository.Log($"User {email} Invalid verification code {code}");
             }
         }
+
     }
 }
-

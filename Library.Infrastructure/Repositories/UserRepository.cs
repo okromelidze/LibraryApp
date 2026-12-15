@@ -6,19 +6,19 @@ using System.Text;
 
 namespace Library.Infrastructure.Repositories
 {
-    public class UserRepository : IUserRepository
+    public class UserRespository : IUserRepository
     {
-        private readonly string _path = @"C:\Users\VENTURY\source\repos\LibraryApp\Library.Infrastructure\Data\User.txt";
+
+        private readonly string _path = "C:\\Users\\okrom\\source\\repos\\LibraryApp\\Library.Infrastructure\\Data\\User.txt";
 
 
         public void AddUser(User user)
         {
-            var users = GetAllUsers();
-            int maxId = users.Count == 0 ? 0 : users.Max(x => x.Id);
+            int maxId = GetAllUsers().Max(x => x.Id);
             user.Id = maxId + 1;
             File.AppendAllLines(_path, [user.ToString()]);
         }
-
+        
 
         public List<User> GetAllUsers()
         {
@@ -85,3 +85,4 @@ namespace Library.Infrastructure.Repositories
         }
     }
 }
+

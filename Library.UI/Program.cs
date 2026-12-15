@@ -11,16 +11,17 @@ namespace Library.UI
     {
         static void Main(string[] args)
         {
-            IUserRepository userRepository = new UserRepository();
-            IEmailService emailService = new EmailService();
+            IUserRepository userRepository = new UserRespository();
+            IEmailService emailSevrice = new EmailService();
 
-            IUserService userService = new UserService(userRepository,emailService);
+            IUserService userService = new UserService(userRepository, emailSevrice);
+            LogRepository logRepository = new LogRepository();
 
-
-            MainMenu menu = new MainMenu(userService);
+            MainMenu menu = new MainMenu(userService, logRepository);
 
             menu.Show();
 
         }
     }
 }
+
