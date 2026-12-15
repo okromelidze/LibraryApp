@@ -9,7 +9,7 @@ namespace Library.Application.Services.Interfaces
     {
         void RegisterUser(User user);
 
-        void LogInUser(string email, string password);
+        bool LogInUser(string email, string password);
         User GetUserByEmail(string email);
         void UpdateUser(User user);
     }

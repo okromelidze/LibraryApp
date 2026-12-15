@@ -1,3 +1,8 @@
 ﻿12/15/2026 1:52:26 PM - 192.168.0.105 - User bla@bla registered with verification code 9277.
 12/15/2026 1:52:49 PM - 192.168.0.105 - User bla@bla verified successfully.
 12/15/2026 1:53:02 PM - 192.168.0.105 - User bla@bla logged in.
+12/15/2026 4:59:14 PM - 10.10.70.167 - User ll@ll registered with verification code 4017.
+12/15/2026 4:59:23 PM - 10.10.70.167 - Failed login attempt for ll@ll
+12/15/2026 5:10:00 PM - 10.10.70.167 - User ll@ll verified successfully.
+12/15/2026 5:10:10 PM - 10.10.70.167 - Failed login attempt for ll@
+12/15/2026 5:10:19 PM - 10.10.70.167 - User ll@ll logged in.

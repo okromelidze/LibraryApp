@@ -4,6 +4,7 @@ using Library.Domain.Interfaces;
 using Library.Domain.Models;
 using Library.Infrastructure.Repositories;
 using Library.UI.Menus;
+using Microsoft.Extensions.Configuration;
 
 namespace Library.UI
 {
@@ -16,8 +17,11 @@ namespace Library.UI
 
             IUserService userService = new UserService(userRepository, emailSevrice);
             LogRepository logRepository = new LogRepository();
+            IConfiguration configuration = new ConfigurationBuilder()
+                .AddJsonFile("appsettings.json")
+                .Build();
 
-            MainMenu menu = new MainMenu(userService, logRepository);
+            MainMenu menu = new MainMenu(userService, logRepository, configuration);
 
             menu.Show();
 

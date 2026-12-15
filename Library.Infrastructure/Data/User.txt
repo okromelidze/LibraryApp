@@ -1,3 +1,1 @@
-1|qq|qq@qq|$2a$11$Uu2U7EtVTGo5Clsx9pE90O5X.lkXC1vYFiKCB.LBNSfA9m2luvQbC|True|7943|True|User
-2|bla|bla349141@gmail.com|$2a$11$u8CFr2sU.tSI.Ag/CYKekeF4ZJ2faph.D2kZ.mE9c5cFSgBSccZqW|True|4191|False|User
-3|bla|bla@bla|$2a$11$9QnToWIxKy2DrsGiUy33Vu4CQVUs4nzXzn7dKZ2I.eoSyGa2aXLM.|True|9277|True|User
+
