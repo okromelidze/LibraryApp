@@ -1,4 +1,5 @@
 ﻿using Library.Application.Services.Interfaces;
+using Library.Domain.Interfaces;
 using Library.Domain.Models;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,7 @@ using System.Text;
 
 namespace Library.Application.Services.Implementation
 {
-    public class BookService
+    public class BookService : IBookService
     {
         private readonly IBookRepository _bookRepository;
 

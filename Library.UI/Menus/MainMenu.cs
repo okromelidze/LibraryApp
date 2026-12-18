@@ -13,25 +13,28 @@ namespace Library.UI.Menus
     public class MainMenu
 {
         private readonly IConfiguration _configuration;
+
+
+
+
         private readonly IUserService _userService;
         private readonly LogRepository _logRepository;
-        private readonly BookService _bookService;
+
+        private readonly UserMenu _userMenu;
+        private readonly AdminMenu _adminMenu;
 
         public MainMenu(
             IUserService userService,
             LogRepository logRepository,
-            BookService bookService)
-        {
-            _userService = userService;
-            _logRepository = logRepository;
-            _bookService = bookService;
-        }
-
-        public MainMenu(IUserService userService, LogRepository logRepository, IConfiguration configuration)
+            UserMenu userMenu,
+            AdminMenu adminMenu, IConfiguration configuration)
         {
             _userService = userService;
             _logRepository = logRepository;
             _configuration = configuration;
+
+            _userMenu = userMenu;
+            _adminMenu = adminMenu;
         }
 
         public void Show()
@@ -98,20 +101,22 @@ namespace Library.UI.Menus
             .Title("Select Your role")
             .AddChoices("Admin", "User"));
             user.Role = Enum.Parse<UserRole>(role);
-            if(user.Role == UserRole.Admin)
+            if (user.Role == UserRole.Admin)
             {
-                Console.WriteLine("Enter secret word for admin registration");
+                Console.WriteLine("Enter secret word");
                 string secretWord = Console.ReadLine();
-                if (_configuration.GetSection("SecretWord").Value.Equals(secretWord)){
-                    Console.WriteLine();
+                if (_configuration.GetSection("secretWord").Value.Equals(secretWord))
+                {
+                    Console.WriteLine("Secret word is correct. You can register as Admin.");
                 }
                 else
                 {
-
+                    Console.WriteLine("Incorrect secret word. You cannot register as Admin.");
+                    return;
                 }
-
             }
 
+            user.VerificationCode = random.Next(1000, 9999).ToString();
 
             _userService.RegisterUser(user);
             _logRepository.Log($"User {user.Email} registered with verification code {user.VerificationCode}.");
@@ -120,45 +125,53 @@ namespace Library.UI.Menus
 
         private void LoginUser()
         {
-            Console.WriteLine("Enter user email");
-            string email = Console.ReadLine();
+            Console.WriteLine("Enter user email:");
+            string email = Console.ReadLine()!;
 
-            Console.WriteLine("Enter user password");
-            string password = Console.ReadLine();
+            Console.WriteLine("Enter user password:");
+            string password = Console.ReadLine()!;
 
-            bool success = _userService.LogInUser(email, password);
+            var user = _userService.LogInUser(email, password);
 
-            if (success)
+            if (user == null)
             {
-                Console.WriteLine("Login successful!");
-
-                bool v = _userService.LogInUser(email, password);
-
-                if (v)
-                {
-                    _logRepository.Log($"User {email} logged in.");
-
-                    Console.ReadKey();
-
-                    LibraryMenu();
-                }
-                else
-                {
-                    _logRepository.Log($"Failed login attempt for {email}");
-
-                    Console.ReadKey();
-                }
-
+                Console.WriteLine("Login failed!");
+                _logRepository.Log($"Failed login attempt for {email}");
                 Console.ReadKey();
-
-                LibraryMenu();
+                return;
+            }
+            else if (!user.IsVerified)
+            {
+                Console.WriteLine("User is not verified. Please verify your account before logging in.");
+                _logRepository.Log($"Failed login attempt for {email} - User not verified.");
+                Console.ReadKey();
+                return;
             }
             else
             {
-                Console.WriteLine("Invalid email or password");
+                Console.WriteLine("Login successful!");
+                _logRepository.Log($"User {email} logged in.");
+                Console.ReadKey();
+            }
 
-                _logRepository.Log($"Failed login attempt for {email}");
 
+            //_userService.LogInUser(email, password);
+            //_logRepository.Log($"User {email} logged in.");
+
+            //User user = _userService.GetUserByEmail(email);
+
+
+            if (user.Role == UserRole.Admin)
+            {
+                _adminMenu.Show();
+            }
+            else if (user.Role == UserRole.User)
+            {
+                _userMenu.Show();
+            }
+            else
+            {
+                Console.WriteLine("Unknown user role.");
                 Console.ReadKey();
             }
         }
@@ -189,137 +202,7 @@ namespace Library.UI.Menus
 
 
 
-        private void ShowCatalog()
-        {
-            Console.Clear();
-
-            var books = _bookService.GetCatalog();
-
-            foreach (var book in books)
-            {
-                Console.WriteLine($"Title: {book.Title}");
-                Console.WriteLine($"Author: {book.Author}");
-                Console.WriteLine($"ISBN: {book.ISBN}");
-                Console.WriteLine($"Quantity: {book.Quantity}");
-                Console.WriteLine();
-            }
-
-            Console.ReadKey();
-        }
-
-
-
-
-        private void SearchByTitle()
-        {
-            Console.Clear();
-
-            Console.Write("Enter title: ");
-            string title = Console.ReadLine()!;
-
-            var books = _bookService.SearchByTitle(title);
-
-            foreach (var book in books)
-            {
-                Console.WriteLine($"{book.Title} | {book.Author} | {book.Quantity}");
-            }
-
-            Console.ReadKey();
-        }
-
-
-        private void SearchByAuthor()
-        {
-            Console.Clear();
-
-            Console.Write("Enter author: ");
-            string author = Console.ReadLine()!;
-
-            var books = _bookService.SearchByAuthor(author);
-
-            foreach (var book in books)
-            {
-                Console.WriteLine($"{book.Title} | {book.Author} | {book.Quantity}");
-            }
-
-            Console.ReadKey();
-        }
-
-
-
-        private void LibraryMenu()
-        {
-            string choice = "";
-
-            while (choice != "0")
-            {
-                Console.Clear();
-
-                Console.WriteLine("===== LIBRARY MENU =====");
-                Console.WriteLine("1. View Catalog");
-                Console.WriteLine("2. Search Books");
-                Console.WriteLine("0. Logout");
-
-                choice = Console.ReadLine();
-
-                switch (choice)
-                {
-                    case "1":
-                        ShowCatalog();
-                        break;
-
-                    case "2":
-                        SearchMenu();
-                        break;
-
-                    case "0":
-                        Console.WriteLine("Logging out...");
-                        break;
-
-                    default:
-                        Console.WriteLine("Invalid choice");
-                        Console.ReadKey();
-                        break;
-                }
-            }
-        }
-
-
-        private void SearchMenu()
-        {
-            string choice = "";
-
-            while (choice != "0")
-            {
-                Console.Clear();
-
-                Console.WriteLine("===== SEARCH MENU =====");
-                Console.WriteLine("1. Search By Title");
-                Console.WriteLine("2. Search By Author");
-                Console.WriteLine("0. Back");
-
-                choice = Console.ReadLine();
-
-                switch (choice)
-                {
-                    case "1":
-                        SearchByTitle();
-                        break;
-
-                    case "2":
-                        SearchByAuthor();
-                        break;
-
-                    case "0":
-                        return;
-
-                    default:
-                        Console.WriteLine("Invalid choice.");
-                        Console.ReadKey();
-                        break;
-                }
-            }
-        }
+        
 
     }
 }

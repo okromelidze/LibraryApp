@@ -147,32 +147,33 @@ namespace Library.Application.Services.Implementation
         }
 
 
-        public bool LogInUser(string email, string password)
+        public User? LogInUser(string email, string password)
         {
             var user = _userRepository.GetUserByEmail(email);
 
             if (user == null)
             {
-                Console.WriteLine("User not found");
-                return false;
+                return null;
+            }
+
+            if (!user.IsActive)
+            {
+                return null;
             }
 
             if (!user.IsVerified)
             {
-                Console.WriteLine("First you need to verify");
-                return false;
+                Console.WriteLine("First verify your account");
+                return null;
             }
 
-            if (BCrypt.Net.BCrypt.Verify(password, user.Password))
+            if (!BCrypt.Net.BCrypt.Verify(password, user.Password))
             {
-                Console.WriteLine("Logged In Successfully");
-                return true;
+                return null;
             }
 
-            Console.WriteLine("Wrong password");
-            return false;
+            return user;
         }
-
 
         public void UpdateUser(User user)
         {

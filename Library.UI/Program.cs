@@ -12,18 +12,32 @@ namespace Library.UI
     {
         static void Main(string[] args)
         {
+            IConfiguration configuration = new ConfigurationBuilder()
+.AddJsonFile("appsettings.json")
+.Build();
+
             IUserRepository userRepository = new UserRespository();
-            IEmailService emailSevrice = new EmailService();
+            IEmailService emailSevrice = new EmailService(configuration);
+
+    
+            IBookRepository bookRepository = new BookRepository();
+
+            IBookService bookService = new BookService(bookRepository);
+
+            UserMenu userMenu = new UserMenu(bookService);
+
+            AdminMenu adminMenu = new AdminMenu();
 
             IUserService userService = new UserService(userRepository, emailSevrice);
             LogRepository logRepository = new LogRepository();
-            IConfiguration configuration = new ConfigurationBuilder()
-                .AddJsonFile("appsettings.json")
-                .Build();
+  
 
-            MainMenu menu = new MainMenu(userService, logRepository, configuration);
+            MainMenu mainMenu = new MainMenu(userService, logRepository,userMenu,adminMenu, configuration);
 
-            menu.Show();
+            mainMenu.Show();
+
+            mainMenu.Show();
+
 
         }
     }

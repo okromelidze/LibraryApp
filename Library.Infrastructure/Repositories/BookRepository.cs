@@ -1,4 +1,5 @@
-﻿using Library.Domain.Models;
+﻿using Library.Domain.Interfaces;
+using Library.Domain.Models;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -14,21 +15,35 @@ namespace Library.Infrastructure.Repositories
             var books = new List<Book>();
 
             if (!File.Exists(_filePath))
+            {
                 return books;
+            }
 
             var lines = File.ReadAllLines(_filePath);
 
             foreach (var line in lines)
             {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
                 var parts = line.Split('|');
+
+                if (parts.Length != 5)
+                    continue;
+
+                if (!Guid.TryParse(parts[0], out Guid id))
+                    continue;
+
+                if (!int.TryParse(parts[4], out int quantity))
+                    continue;
 
                 books.Add(new Book
                 {
-                    Id = Guid.Parse(parts[0]),
+                    Id = id,
                     Title = parts[1],
                     Author = parts[2],
                     ISBN = parts[3],
-                    Quantity = int.Parse(parts[4])
+                    Quantity = quantity
                 });
             }
 
@@ -43,7 +58,8 @@ namespace Library.Infrastructure.Repositories
         public List<Book> SearchByTitle(string title)
         {
             return GetAll()
-                .Where(x => x.Title.Contains(title,
+                .Where(x => x.Title.Contains(
+                    title,
                     StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
@@ -51,7 +67,8 @@ namespace Library.Infrastructure.Repositories
         public List<Book> SearchByAuthor(string author)
         {
             return GetAll()
-                .Where(x => x.Author.Contains(author,
+                .Where(x => x.Author.Contains(
+                    author,
                     StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
@@ -70,9 +87,5 @@ namespace Library.Infrastructure.Repositories
         {
             throw new NotImplementedException();
         }
-    }
-
-    public interface IBookRepository
-    {
     }
 }
