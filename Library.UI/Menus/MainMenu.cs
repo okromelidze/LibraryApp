@@ -44,6 +44,10 @@ namespace Library.UI.Menus
             string choice = "";
             while (choice != "0")
             {
+                Console.Clear();  
+
+
+
                 Console.WriteLine("Welcome to the Library Application!");
                 Console.WriteLine("Please select an option:");
                 Console.WriteLine("1. Register");
@@ -77,6 +81,8 @@ namespace Library.UI.Menus
                         Console.WriteLine("Invalid choice. Please try again.");
                         break;
                 }
+
+
             }
         }
 
@@ -103,63 +109,68 @@ namespace Library.UI.Menus
             user.Role = Enum.Parse<UserRole>(role);
             if (user.Role == UserRole.Admin)
             {
-                Console.WriteLine("Enter secret word");
-                string secretWord = Console.ReadLine();
-                if (_configuration.GetSection("secretWord").Value.Equals(secretWord))
+                Console.Write("Enter secret word: ");
+
+                string secretWord = Console.ReadLine()!;
+
+                string? correctSecret = _configuration["secretWord"];
+
+                if (string.IsNullOrWhiteSpace(correctSecret) ||
+                    secretWord != correctSecret)
                 {
-                    Console.WriteLine("Secret word is correct. You can register as Admin.");
-                }
-                else
-                {
-                    Console.WriteLine("Incorrect secret word. You cannot register as Admin.");
+                    Console.WriteLine("Incorrect secret word!");
                     return;
                 }
+
+                Console.WriteLine("Secret word is correct.");
             }
 
             user.VerificationCode = random.Next(1000, 9999).ToString();
 
             _userService.RegisterUser(user);
+
+            Console.WriteLine("Registration successful!");
             _logRepository.Log($"User {user.Email} registered with verification code {user.VerificationCode}.");
         }
 
 
         private void LoginUser()
         {
-            Console.WriteLine("Enter user email:");
+            Console.Write("Enter email: ");
             string email = Console.ReadLine()!;
 
-            Console.WriteLine("Enter user password:");
+            Console.Write("Enter password: ");
             string password = Console.ReadLine()!;
 
-            var user = _userService.LogInUser(email, password);
+            var account = _userService.GetUserByEmail(email);
+
+            if (account == null)
+            {
+                Console.WriteLine("Login failed!");
+                return;
+            }
+
+            string? secretWord = null;
+
+            if (account.Role == UserRole.Admin)
+            {
+                Console.Write("Enter Admin SecretWord: ");
+                secretWord = Console.ReadLine();
+            }
+
+            var user = _userService.LogInUser(
+                email,
+                password,
+                secretWord
+            );
 
             if (user == null)
             {
                 Console.WriteLine("Login failed!");
-                _logRepository.Log($"Failed login attempt for {email}");
-                Console.ReadKey();
                 return;
             }
-            else if (!user.IsVerified)
-            {
-                Console.WriteLine("User is not verified. Please verify your account before logging in.");
-                _logRepository.Log($"Failed login attempt for {email} - User not verified.");
-                Console.ReadKey();
-                return;
-            }
-            else
-            {
-                Console.WriteLine("Login successful!");
-                _logRepository.Log($"User {email} logged in.");
-                Console.ReadKey();
-            }
 
-
-            //_userService.LogInUser(email, password);
-            //_logRepository.Log($"User {email} logged in.");
-
-            //User user = _userService.GetUserByEmail(email);
-
+            _logRepository.Log($"User {email} logged in.");
 
             if (user.Role == UserRole.Admin)
             {
@@ -167,12 +178,7 @@ namespace Library.UI.Menus
             }
             else if (user.Role == UserRole.User)
             {
-                _userMenu.Show();
-            }
-            else
-            {
-                Console.WriteLine("Unknown user role.");
-                Console.ReadKey();
+                _userMenu.Show(user.Id);
             }
         }
 

@@ -1,6 +1,7 @@
 ﻿using Library.Application.Services.Interfaces;
 using Library.Domain.Interfaces;
 using Library.Domain.Models;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -9,23 +10,32 @@ namespace Library.Application.Services.Implementation
 {
     public class UserService : IUserService
     {
-
+        private readonly IConfiguration _configuration;
         private readonly IUserRepository _userRepository;
         private readonly IEmailService _emailService;
 
-        public UserService(IUserRepository userRepository, IEmailService emailService)
+        public UserService(
+    IUserRepository userRepository,
+    IEmailService emailService,
+    IConfiguration configuration)
         {
             _userRepository = userRepository;
             _emailService = emailService;
+            _configuration = configuration;
         }
 
         public void RegisterUser(User user)
         {
             var existingUser = _userRepository.GetUserByEmail(user.Email);
+
             if (existingUser != null)
             {
                 throw new Exception("User with this email already exists.");
             }
+
+            user.IsActive = true;
+            user.IsVerified = false;
+            
 
             _userRepository.AddUser(user);
 
@@ -35,32 +45,33 @@ namespace Library.Application.Services.Implementation
 <head>
     <meta charset='UTF-8'>
 </head>
-<body style='margin:0; padding:0; background-color:#101018; 
+<body style='margin:0; padding:0; background-color:#eef0ea;
              font-family:Arial,sans-serif;'>
 
     <table width='100%' cellpadding='0' cellspacing='0'
-           style='background-color:#101018; padding:40px 10px;'>
+           style='background-color:#eef0ea; padding:40px 10px;'>
         <tr>
             <td align='center'>
 
                 <table width='500' cellpadding='0' cellspacing='0'
                        style='max-width:500px; width:100%;
-                              background-color:#1c1c29;
+                              background-color:#ffffff;
                               border-radius:12px; overflow:hidden;'>
 
                     <tr>
                         <td align='center'
-                            style='background-color:#e50914;
+                            style='background-color:#1f4d3a;
                                    padding:30px;'>
 
-                            <h1 style='color:white; margin:0;
+                            <h1 style='color:#ffffff; margin:0;
+                                       font-family:Georgia,serif;
                                        font-size:28px;'>
-                                🎬 CINEMA
+                                📚 LIBRARY
                             </h1>
 
-                            <p style='color:white; margin:8px 0 0;
+                            <p style='color:#dbe7df; margin:8px 0 0;
                                       font-size:14px;'>
-                                Your Movie Experience Starts Here
+                                Your Reading Journey Starts Here
                             </p>
                         </td>
                     </tr>
@@ -68,11 +79,12 @@ namespace Library.Application.Services.Implementation
                     <tr>
                         <td style='padding:35px 30px; text-align:center;'>
 
-                            <h2 style='color:#ffffff; margin-top:0;'>
-                                Welcome to Cinema!
+                            <h2 style='color:#1d2a23; margin-top:0;
+                                       font-family:Georgia,serif;'>
+                                Welcome to the Library!
                             </h2>
 
-                            <p style='color:#b8b8c7;
+                            <p style='color:#55625a;
                                       font-size:15px;
                                       line-height:1.6;'>
                                 Thank you for joining us!
@@ -80,19 +92,19 @@ namespace Library.Application.Services.Implementation
                                 please use the verification code below.
                             </p>
 
-                            <div style='background-color:#292938;
-                                        border:2px dashed #e50914;
+                            <div style='background-color:#f7f3e8;
+                                        border:2px dashed #1f4d3a;
                                         border-radius:10px;
                                         padding:20px;
                                         margin:30px 0;'>
 
-                                <p style='color:#b8b8c7;
+                                <p style='color:#55625a;
                                           margin:0 0 10px;
                                           font-size:13px;'>
                                     YOUR VERIFICATION CODE
                                 </p>
 
-                                <h1 style='color:#e50914;
+                                <h1 style='color:#1f4d3a;
                                            letter-spacing:10px;
                                            font-size:32px;
                                            margin:0;'>
@@ -101,7 +113,7 @@ namespace Library.Application.Services.Implementation
 
                             </div>
 
-                            <p style='color:#b8b8c7;
+                            <p style='color:#55625a;
                                       font-size:13px;
                                       line-height:1.6;'>
                                 Please enter this code in the application
@@ -115,18 +127,18 @@ namespace Library.Application.Services.Implementation
 
                     <tr>
                         <td align='center'
-                            style='background-color:#15151f;
+                            style='background-color:#f7f3e8;
                                    padding:20px;'>
 
-                            <p style='color:#777788;
+                            <p style='color:#6b7269;
                                       font-size:12px; margin:0;'>
-                                © 2026 Cinema Application.
+                                © 2026 Library Application.
                                 All rights reserved.
                             </p>
 
-                            <p style='color:#777788;
+                            <p style='color:#6b7269;
                                       font-size:11px; margin:8px 0 0;'>
-                                Enjoy your movie experience!
+                                Happy reading!
                             </p>
 
                         </td>
@@ -141,35 +153,50 @@ namespace Library.Application.Services.Implementation
 </body>
 </html>";
 
-            _emailService.SendEmail(user.Email, "Welcome to the Cinema Application", emailBody);
+            _emailService.SendEmail(user.Email, "Welcome to the Library Application", emailBody);
 
 
         }
 
 
-        public User? LogInUser(string email, string password)
+        public User? LogInUser(string email, string password,string? secretWord = null)
         {
             var user = _userRepository.GetUserByEmail(email);
 
             if (user == null)
             {
+                Console.WriteLine("User not found!");
                 return null;
             }
 
             if (!user.IsActive)
             {
+                Console.WriteLine("User is not active!");
                 return null;
             }
 
             if (!user.IsVerified)
             {
-                Console.WriteLine("First verify your account");
+                Console.WriteLine("User is not verified!");
                 return null;
             }
 
             if (!BCrypt.Net.BCrypt.Verify(password, user.Password))
             {
+                Console.WriteLine("Wrong password!");
                 return null;
+            }
+
+            if (user.Role == UserRole.Admin)
+            {
+                string? correctSecret = _configuration["secretWord"];
+
+                if (string.IsNullOrWhiteSpace(correctSecret) ||
+                    secretWord != correctSecret)
+                {
+                    Console.WriteLine("Incorrect Admin SecretWord!");
+                    return null;
+                }
             }
 
             return user;

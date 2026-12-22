@@ -18,7 +18,7 @@ namespace Library.Domain.Models
 
         public UserRole Role { get; set; } = UserRole.User;
 
-        public override string? ToString()
+        public override string ToString()
         {
             return $"{Id}|{UserName}|{Email}|{Password}|{IsActive}|{VerificationCode}|{IsVerified}|{Role}";
         }

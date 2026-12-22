@@ -30,5 +30,27 @@ namespace Library.Application.Services.Implementation
         {
             return _bookRepository.SearchByAuthor(author);
         }
+
+        public Book? GetBookById(Guid id)
+        {
+            return _bookRepository.GetById(id);
+        }
+
+        public void AddBook(Book book)
+        {
+            book.Id = Guid.NewGuid();
+
+            _bookRepository.Add(book);
+        }
+
+        public void UpdateBook(Book book)
+        {
+            _bookRepository.Update(book);
+        }
+
+        public void DeleteBook(Guid id)
+        {
+            _bookRepository.Delete(id);
+        }
     }
 }

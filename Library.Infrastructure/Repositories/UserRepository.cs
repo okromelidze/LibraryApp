@@ -24,25 +24,59 @@ namespace Library.Infrastructure.Repositories
             user.Id = maxId + 1;
             File.AppendAllLines(_path, [user.ToString()]);
         }
-        
+
 
         public List<User> GetAllUsers()
         {
             List<User> users = new();
 
+            if (!File.Exists(_path))
+            {
+                return users;
+            }
+
             var lines = File.ReadAllLines(_path);
+
             foreach (var item in lines)
             {
-                var parts = item.Split("|");
-                User user = new();
-                user.Id = int.Parse(parts[0]);
-                user.UserName = parts[1];
-                user.Email = parts[2];
-                user.Password = parts[3];
-                user.IsActive = bool.Parse(parts[4]);
-                user.VerificationCode = parts[5];
-                user.IsVerified = bool.Parse(parts[6]);
-                user.Role = (UserRole)Enum.Parse(typeof(UserRole), parts[7]);
+                if (string.IsNullOrWhiteSpace(item))
+                    continue;
+
+                var parts = item.Split('|');
+
+                if (parts.Length < 8)
+                {
+                    Console.WriteLine("Invalid user record found!");
+                    continue;
+                }
+
+                if (!int.TryParse(parts[0], out int id))
+                {
+                    Console.WriteLine("Invalid user ID found!");
+                    continue;
+                }
+
+                if (!bool.TryParse(parts[4], out bool isActive))
+                    continue;
+
+                if (!bool.TryParse(parts[6], out bool isVerified))
+                    continue;
+
+                if (!Enum.TryParse<UserRole>(parts[7], out var role))
+                    continue;
+
+                User user = new User
+                {
+                    Id = id,
+                    UserName = parts[1],
+                    Email = parts[2],
+                    Password = parts[3],
+                    IsActive = isActive,
+                    VerificationCode = parts[5],
+                    IsVerified = isVerified,
+                    Role = role
+                };
+
                 users.Add(user);
             }
 

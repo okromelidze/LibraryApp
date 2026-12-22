@@ -8,7 +8,7 @@ namespace Library.Domain.Models
     {
         public Guid Id { get; set; }
 
-        public Guid UserId { get; set; }
+        public int UserId { get; set; }
 
         public Guid BookId { get; set; }
 
@@ -19,4 +19,3 @@ namespace Library.Domain.Models
         public bool IsReturned { get; set; }
     }
 }
-

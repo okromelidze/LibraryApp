@@ -12,15 +12,18 @@ namespace Library.Application.Services.Implementation
     {
         private readonly IConfiguration _configuration;
 
-  
-
         public EmailService(IConfiguration configuration)
         {
             _configuration = configuration;
         }
         public  void SendEmail(string to, string subject, string body)
         {
-            var pass= _configuration.GetSection("smtpPassword").Value;
+            string? pass = _configuration["smtpPassword"];
+
+            if (string.IsNullOrWhiteSpace(pass))
+            {
+                throw new Exception("SMTP password is missing!");
+            }
             SmtpClient client = new SmtpClient("smtp.gmail.com", 587);
             client.UseDefaultCredentials = false;
             client.Credentials = new NetworkCredential("bla349141@gmail.com", pass);

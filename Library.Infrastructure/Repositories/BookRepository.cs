@@ -15,13 +15,9 @@ namespace Library.Infrastructure.Repositories
             var books = new List<Book>();
 
             if (!File.Exists(_filePath))
-            {
                 return books;
-            }
 
-            var lines = File.ReadAllLines(_filePath);
-
-            foreach (var line in lines)
+            foreach (var line in File.ReadAllLines(_filePath))
             {
                 if (string.IsNullOrWhiteSpace(line))
                     continue;
@@ -31,19 +27,13 @@ namespace Library.Infrastructure.Repositories
                 if (parts.Length != 5)
                     continue;
 
-                if (!Guid.TryParse(parts[0], out Guid id))
-                    continue;
-
-                if (!int.TryParse(parts[4], out int quantity))
-                    continue;
-
                 books.Add(new Book
                 {
-                    Id = id,
+                    Id = Guid.Parse(parts[0]),
                     Title = parts[1],
                     Author = parts[2],
                     ISBN = parts[3],
-                    Quantity = quantity
+                    Quantity = int.Parse(parts[4])
                 });
             }
 
@@ -75,17 +65,53 @@ namespace Library.Infrastructure.Repositories
 
         public void Add(Book book)
         {
-            throw new NotImplementedException();
+            Directory.CreateDirectory("Data");
+
+            string line =
+                $"{book.Id}|{book.Title}|{book.Author}|{book.ISBN}|{book.Quantity}";
+
+            File.AppendAllLines(_filePath, new[] { line });
         }
 
         public void Update(Book book)
         {
-            throw new NotImplementedException();
+            var books = GetAll();
+
+            var existingBook = books.FirstOrDefault(x => x.Id == book.Id);
+
+            if (existingBook == null)
+                return;
+
+            existingBook.Title = book.Title;
+            existingBook.Author = book.Author;
+            existingBook.ISBN = book.ISBN;
+            existingBook.Quantity = book.Quantity;
+
+            SaveAll(books);
         }
 
         public void Delete(Guid id)
         {
-            throw new NotImplementedException();
+            var books = GetAll();
+
+            var book = books.FirstOrDefault(x => x.Id == id);
+
+            if (book == null)
+                return;
+
+            books.Remove(book);
+
+            SaveAll(books);
+        }
+
+        private void SaveAll(List<Book> books)
+        {
+            Directory.CreateDirectory("Data");
+
+            var lines = books.Select(book =>
+                $"{book.Id}|{book.Title}|{book.Author}|{book.ISBN}|{book.Quantity}");
+
+            File.WriteAllLines(_filePath, lines);
         }
     }
 }
