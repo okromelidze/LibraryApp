@@ -1,8 +1,12 @@
 ﻿using Library.Application.Services.Implementation;
 using Library.Application.Services.Interfaces;
+using Library.Domain.Models;
+using Microsoft.VisualBasic;
+using Spectre.Console;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using static Library.Domain.Models.BorrowRecord;
 
 namespace Library.UI.Menus
 {
@@ -34,9 +38,13 @@ namespace Library.UI.Menus
                 Console.WriteLine("2. Search Books");
                 Console.WriteLine("3. Borrow Book");
                 Console.WriteLine("4. Return Book");
+                Console.WriteLine("5. My Fines");
                 Console.WriteLine("0. Logout");
 
-                string choice = Console.ReadLine()!;
+                var choice = AnsiConsole.Prompt(
+    new SelectionPrompt<string>()
+        .Title("Please select an option:")
+        .AddChoices("1. View Catalog", "2. Add Book", "3. Update Book", "4. Delete Book", "5. Manage Borrow Requests", "6. Send Notifications", "0. Logout"));
 
                 switch (choice)
                 {
@@ -55,12 +63,48 @@ namespace Library.UI.Menus
                     case "4":
                         ReturnBook();
                         break;
+                    case "5":
+                        ShowMyFines();
+                        break;
 
                     case "0":
                         return;
                 }
             }
         }
+
+
+        private void ShowMyFines()
+        {
+            Console.Clear();
+
+            decimal fine = _borrowService.GetUserFine(_currentUserId);
+
+            Console.WriteLine("===== MY FINES =====");
+
+            Console.WriteLine($"Unpaid fine: {fine:F2} GEL");
+
+            if (fine > 0)
+            {
+                Console.WriteLine("1. Pay Fine");
+                Console.WriteLine("0. Back");
+
+                string choice = Console.ReadLine()!;
+
+                if (choice == "1")
+                {
+                    bool success = _borrowService.PayFine(_currentUserId);
+
+                    Console.WriteLine(
+                        success
+                            ? "Fine paid successfully!"
+                            : "Payment failed.");
+                }
+            }
+
+            Console.ReadKey();
+        }
+
 
         private void SearchMenu()
         {
@@ -206,8 +250,7 @@ namespace Library.UI.Menus
                 selectedBook.Id,
                 days);
 
-            Console.WriteLine(
-                success ? "Book borrowed successfully!" : "Borrow failed.");
+            Console.WriteLine(success? "Borrow request submitted! Status: Pending": "Borrow request failed.");
 
             Console.ReadKey();
         }
@@ -218,7 +261,7 @@ namespace Library.UI.Menus
 
             var records = _borrowService
                 .GetUserBorrowRecords(_currentUserId)
-                .Where(x => !x.IsReturned)
+                .Where(x => x.Status ==BorrowStatus.Approved)
                 .ToList();
 
             if (!records.Any())
@@ -234,8 +277,9 @@ namespace Library.UI.Menus
             {
                 var book = _bookService.GetBookById(records[i].BookId);
 
+                var dueDate = records[i].ReturnDate?.ToString("d") ?? "Not set";
                 Console.WriteLine(
-                    $"{i + 1}. {book?.Title ?? "Unknown Book"} | Due: {records[i].ReturnDate:d}");
+    $"{i + 1}. {book?.Title ?? "Unknown Book"} | Due: {dueDate}");
             }
 
             Console.WriteLine("0. Back");

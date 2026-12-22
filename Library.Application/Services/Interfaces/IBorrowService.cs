@@ -12,5 +12,14 @@ namespace Library.Application.Services.Interfaces
         bool ReturnBook(int userId, Guid bookId);
 
         List<BorrowRecord> GetUserBorrowRecords(int userId);
+
+        List<BorrowRecord> GetPendingRequests();
+
+        bool ApproveRequest(Guid requestId);
+
+        bool RejectRequest(Guid requestId);
+        decimal GetUserFine(int userId);
+
+        bool PayFine(int userId);
     }
 }

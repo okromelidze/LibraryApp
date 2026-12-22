@@ -16,6 +16,9 @@ namespace Library.UI
             IBookRepository bookRepository = new BookRepository();
 
             IBorrowService borrowService = new BorrowService(borrowRepository,bookRepository);
+            
+
+
             IConfiguration configuration = new ConfigurationBuilder()
     .AddJsonFile("appsettings.json")
     .Build();
@@ -23,6 +26,9 @@ namespace Library.UI
             IUserRepository userRepository = new UserRespository();
 
             IEmailService emailService = new EmailService(configuration);
+
+            INotificationService notificationService = new NotificationService(borrowRepository, userRepository, emailService);
+
 
             IUserService userService = new UserService(
                 userRepository,
@@ -38,7 +44,7 @@ namespace Library.UI
 
             UserMenu userMenu = new UserMenu(bookService, borrowService);
 
-            AdminMenu adminMenu = new AdminMenu(bookService);
+            AdminMenu adminMenu = new AdminMenu(bookService, borrowService,notificationService);
 
             MainMenu mainMenu = new MainMenu(
                 userService,

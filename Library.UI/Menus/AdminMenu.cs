@@ -1,5 +1,6 @@
 ﻿using Library.Application.Services.Interfaces;
 using Library.Domain.Models;
+using Spectre.Console;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -9,10 +10,15 @@ namespace Library.UI.Menus
     public class AdminMenu
     {
         private readonly IBookService _bookService;
+        private readonly IBorrowService _borrowService;
 
-        public AdminMenu(IBookService bookService)
+        private readonly INotificationService _notificationService;
+
+        public AdminMenu(IBookService bookService,IBorrowService borrowService,INotificationService notificationService)
         {
             _bookService = bookService;
+            _borrowService = borrowService;
+            _notificationService = notificationService;
         }
 
         public void Show()
@@ -22,33 +28,37 @@ namespace Library.UI.Menus
                 Console.Clear();
 
                 Console.WriteLine("===== ADMIN MENU =====");
-                Console.WriteLine("1. View Books");
-                Console.WriteLine("2. Add Book");
-                Console.WriteLine("3. Update Book");
-                Console.WriteLine("4. Delete Book");
-                Console.WriteLine("0. Logout");
 
-                string choice = Console.ReadLine()!;
+                 var choice = AnsiConsole.Prompt(
+    new SelectionPrompt<string>()
+        .Title("Please select an option:")
+        .AddChoices("1. View Books", "2. Add Book", "3. Update Book", "4. Delete Book", "5. Manage Borrow Requests", "6. Send Notifications", "0. Logout"));
 
                 switch (choice)
                 {
-                    case "1":
+                    case "1. View Books":
                         ViewBooks();
                         break;
 
-                    case "2":
+                    case "2. Add Book   ":
                         AddBook();
                         break;
 
-                    case "3":
+                    case "3. Update Book":
                         UpdateBook();
                         break;
 
-                    case "4":
+                    case "4. Delete Book":
                         DeleteBook();
                         break;
+                    case "5. Manage Borrow Requests":
+                        ManageBorrowRequests();
+                        break;
+                    case "6. Send Notifications":
+                        SendNotifications();
+                        break;
 
-                    case "0":
+                    case "0. Logout":
                         return;
 
                     default:
@@ -56,7 +66,30 @@ namespace Library.UI.Menus
                         Console.ReadKey();
                         break;
                 }
+
             }
+
+        }
+        private void SendNotifications()
+        {
+            Console.Clear();
+
+            Console.WriteLine("===== SEND NOTIFICATIONS =====");
+
+            try
+            {
+                int sentCount =
+                    _notificationService.SendDueDateNotifications();
+
+                Console.WriteLine(
+                    $"{sentCount} notification(s) sent successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Notification error: {ex.Message}");
+            }
+
+            Console.ReadKey();
         }
 
         private void ViewBooks()
@@ -217,6 +250,84 @@ namespace Library.UI.Menus
             _bookService.DeleteBook(selectedBook.Id);
 
             Console.WriteLine("Book deleted successfully!");
+
+            Console.ReadKey();
+        }
+        private void ManageBorrowRequests()
+        {
+
+
+
+
+            Console.Clear();
+
+            var requests = _borrowService.GetPendingRequests();
+
+            if (!requests.Any())
+            {
+                Console.WriteLine("No pending requests.");
+                Console.ReadKey();
+                return;
+            }
+
+            Console.WriteLine("===== PENDING REQUESTS =====");
+
+            for (int i = 0; i < requests.Count; i++)
+            {
+                var book = _bookService.GetBookById(requests[i].BookId);
+
+                Console.WriteLine(
+                    $"{i + 1}. {book?.Title ?? "Unknown Book"} " +
+                    $"| User ID: {requests[i].UserId}");
+            }
+
+            Console.WriteLine("0. Back");
+            Console.Write("Select request: ");
+
+            if (!int.TryParse(Console.ReadLine(), out int choice) ||
+                choice < 0 ||
+                choice > requests.Count)
+            {
+                Console.WriteLine("Invalid choice.");
+                Console.ReadKey();
+                return;
+            }
+
+            if (choice == 0)
+                return;
+
+            var request = requests[choice - 1];
+
+            Console.WriteLine("1. Approve");
+            Console.WriteLine("2. Reject");
+            Console.WriteLine("0. Cancel");
+
+            string action = Console.ReadLine()!;
+
+            bool success;
+
+            switch (action)
+            {
+                case "1":
+                    success = _borrowService.ApproveRequest(request.Id);
+                    break;
+
+                case "2":
+                    success = _borrowService.RejectRequest(request.Id);
+                    break;
+
+                case "0":
+                    return;
+
+                default:
+                    Console.WriteLine("Invalid choice.");
+                    Console.ReadKey();
+                    return;
+            }
+
+            Console.WriteLine(
+                success ? "Request processed successfully!"
+                        : "Operation failed!");
 
             Console.ReadKey();
         }

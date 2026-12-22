@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using static Library.Domain.Models.BorrowRecord;
 
 namespace Library.Infrastructure.Repositories
 {
@@ -15,6 +16,7 @@ namespace Library.Infrastructure.Repositories
         {
             var records = new List<BorrowRecord>();
 
+
             if (!File.Exists(_filePath))
                 return records;
 
@@ -25,21 +27,49 @@ namespace Library.Infrastructure.Repositories
 
                 var parts = line.Split('|');
 
-                if (parts.Length != 6)
+                if (parts.Length != 9)
+                    continue;
+
+                if (!Guid.TryParse(parts[0], out Guid id))
+                    continue;
+
+                if (!int.TryParse(parts[1], out int userId))
+                    continue;
+
+                if (!Guid.TryParse(parts[2], out Guid bookId))
+                    continue;
+
+                DateTime? borrowDate = string.IsNullOrEmpty(parts[3])
+                    ? null
+                    : DateTime.Parse(parts[3], CultureInfo.InvariantCulture);
+
+                DateTime? returnDate = string.IsNullOrEmpty(parts[4])
+                    ? null
+                    : DateTime.Parse(parts[4], CultureInfo.InvariantCulture);
+
+                if (!Enum.TryParse(parts[5], out BorrowStatus status))
+                    continue;
+
+                if (!int.TryParse(parts[6], out int requestedDays))
+                    continue;
+
+                if (!decimal.TryParse(parts[7], out decimal fineAmount))
+                    continue;
+
+                if (!bool.TryParse(parts[8], out bool isFinePaid))
                     continue;
 
                 records.Add(new BorrowRecord
                 {
-                    Id = Guid.Parse(parts[0]),
-                    UserId = int.Parse(parts[1]),
-                    BookId = Guid.Parse(parts[2]),
-                    BorrowDate = DateTime.Parse(
-                        parts[3],
-                        CultureInfo.InvariantCulture),
-                    ReturnDate = DateTime.Parse(
-                        parts[4],
-                        CultureInfo.InvariantCulture),
-                    IsReturned = bool.Parse(parts[5])
+                    Id = id,
+                    UserId = userId,
+                    BookId = bookId,
+                    BorrowDate = borrowDate,
+                    ReturnDate = returnDate,
+                    Status = status,
+                    RequestedDays = requestedDays,
+                    FineAmount = fineAmount,
+                    IsFinePaid = isFinePaid
                 });
             }
 
@@ -50,11 +80,10 @@ namespace Library.Infrastructure.Repositories
         {
             Directory.CreateDirectory("Data");
 
-            string line =
-                $"{record.Id}|{record.UserId}|{record.BookId}|" +
-                $"{record.BorrowDate:O}|{record.ReturnDate:O}|{record.IsReturned}";
-
-            File.AppendAllLines(_filePath, new[] { line });
+            File.AppendAllLines(_filePath, new[]
+            {
+                Serialize(record)
+            });
         }
 
         public void Update(BorrowRecord record)
@@ -66,7 +95,12 @@ namespace Library.Infrastructure.Repositories
             if (existing == null)
                 return;
 
-            existing.IsReturned = record.IsReturned;
+            existing.Status = record.Status;
+            existing.BorrowDate = record.BorrowDate;
+            existing.ReturnDate = record.ReturnDate;
+            existing.RequestedDays = record.RequestedDays;
+            existing.FineAmount = record.FineAmount;
+            existing.IsFinePaid = record.IsFinePaid;
 
             SaveAll(records);
         }
@@ -75,11 +109,23 @@ namespace Library.Infrastructure.Repositories
         {
             Directory.CreateDirectory("Data");
 
-            var lines = records.Select(record =>
-                $"{record.Id}|{record.UserId}|{record.BookId}|" +
-                $"{record.BorrowDate:O}|{record.ReturnDate:O}|{record.IsReturned}");
+            File.WriteAllLines(
+                _filePath,
+                records.Select(Serialize));
+        }
 
-            File.WriteAllLines(_filePath, lines);
+        private string Serialize(BorrowRecord record)
+        {
+            return
+                $"{record.Id}|" +
+                $"{record.UserId}|" +
+                $"{record.BookId}|" +
+                $"{record.BorrowDate?.ToString("O")}|" +
+                $"{record.ReturnDate?.ToString("O")}|" +
+                $"{record.Status}|" +
+                $"{record.RequestedDays}|" +
+                $"{record.FineAmount}|" +
+                $"{record.IsFinePaid}";
         }
     }
 }

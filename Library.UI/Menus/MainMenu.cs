@@ -49,32 +49,32 @@ namespace Library.UI.Menus
 
 
                 Console.WriteLine("Welcome to the Library Application!");
-                Console.WriteLine("Please select an option:");
-                Console.WriteLine("1. Register");
-                Console.WriteLine("2. Login");
-                Console.WriteLine("3. Verify");
-                Console.WriteLine("0. Exit");
 
-                choice = Console.ReadLine();
+                 choice = AnsiConsole.Prompt(
+    new SelectionPrompt<string>()
+        .Title("Please select an option:")
+        .AddChoices("1. Register", "2. Login", "3. Verify", "0. Exit" ));
+
+                //choice = Console.ReadLine();
 
                 switch (choice)
                 {
-                    case "1":
+                    case "1. Register":
                         RegisterUser();
                         //_logRepository.Log("User registration attempted.");
                         Console.WriteLine("Registration selected.");
                         break;
-                    case "2":
+                    case "2. Login":
                         LoginUser();
                         //_logRepository.Log("User login attempted.");
                         Console.WriteLine("Login selected.");
                         break;
-                    case "3":
+                    case "3. Verify":
                         VerifyUser();
                         //_logRepository.Log("User verification attempted.");
                         Console.WriteLine("Verification selected.");
                         break;
-                    case "0":
+                    case "0. Exit":
                         Console.WriteLine("Exiting the application. Goodbye!");
                         break;
                     default:
