@@ -10,7 +10,7 @@ namespace Library.Infrastructure.Repositories
 {
     public class BorrowRepository : IBorrowRepository
     {
-        private readonly string _filePath = "C:\\Users\\okrom\\source\\repos\\LibraryApp\\Library.Infrastructure\\Data\\BorrowRecord.txt";
+        private readonly string _filePath = "C:\\Users\\VENTURY\\source\\repos\\LibraryApp\\Library.Infrastructure\\Data\\BorrowRecord.txt";
 
         public List<BorrowRecord> GetAll()
         {

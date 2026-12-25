@@ -32,33 +32,33 @@ namespace Library.UI.Menus
                  var choice = AnsiConsole.Prompt(
     new SelectionPrompt<string>()
         .Title("Please select an option:")
-        .AddChoices("1. View Books", "2. Add Book", "3. Update Book", "4. Delete Book", "5. Manage Borrow Requests", "6. Send Notifications", "0. Logout"));
+        .AddChoices("1.View Books", "2.Add Book", "3.Update Book", "4.Delete Book", "5.Manage Borrow Requests", "6.Send Notifications", "0.Logout"));
 
                 switch (choice)
                 {
-                    case "1. View Books":
+                    case "1.View Books":
                         ViewBooks();
                         break;
 
-                    case "2. Add Book   ":
+                    case "2.Add Book":
                         AddBook();
                         break;
 
-                    case "3. Update Book":
+                    case "3.Update Book":
                         UpdateBook();
                         break;
 
-                    case "4. Delete Book":
+                    case "4.Delete Book":
                         DeleteBook();
                         break;
-                    case "5. Manage Borrow Requests":
+                    case "5.Manage Borrow Requests":
                         ManageBorrowRequests();
                         break;
-                    case "6. Send Notifications":
+                    case "6.Send Notifications":
                         SendNotifications();
                         break;
 
-                    case "0. Logout":
+                    case "0.Logout":
                         return;
 
                     default:

@@ -8,7 +8,7 @@ namespace Library.Infrastructure.Repositories
     public class LogRepository
     {
 
-        private readonly string logFilePath = "C:\\Users\\okrom\\source\\repos\\LibraryApp\\Library.Infrastructure\\Data\\logs.txt";
+        private readonly string logFilePath = "C:\\Users\\VENTURY\\source\\repos\\LibraryApp\\Library.Infrastructure\\Data\\logs.txt";
 
         static string GetLocalIpAdress()
         {
