@@ -6,6 +6,11 @@ namespace Library.Domain.Models
 {
     public class Book
     {
+
+        public int? CategoryId { get; set; }
+
+
+
         private Guid _id;
         public Guid Id
         {

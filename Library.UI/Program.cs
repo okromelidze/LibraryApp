@@ -1,6 +1,7 @@
 ﻿using Library.Application.Services.Implementation;
 using Library.Application.Services.Interfaces;
 using Library.Domain.Interfaces;
+using Library.Domain.Interfaces.Library.Domain.Interfaces;
 using Library.Domain.Models;
 using Library.Infrastructure.Repositories;
 using Library.UI.Menus;
@@ -12,8 +13,29 @@ namespace Library.UI
     {
         static void Main(string[] args)
         {
-            IBorrowRepository borrowRepository = new BorrowRepository();
+
+            // CATEGORY
+            IBookCategoryRepository categoryRepository =
+                new BookCategoryRepository();
+
+            ICategoryService categoryService =
+                new CategoryService(categoryRepository);
+
+            // FINES
+            IFineRepository fineRepository =
+                new FineRepository();
+
+            IFineService fineService =
+                new FineService(fineRepository);
+
+            // NOTIFICATIONS
+            INotificationRepository notificationRepository =
+                new NotificationRepository();
+
+
             IBookRepository bookRepository = new BookRepository();
+            IBorrowRepository borrowRepository = new BorrowRepository();
+            
 
             IBorrowService borrowService = new BorrowService(borrowRepository,bookRepository);
             
@@ -27,7 +49,12 @@ namespace Library.UI
 
             IEmailService emailService = new EmailService(configuration);
 
-            INotificationService notificationService = new NotificationService(borrowRepository, userRepository, emailService);
+            INotificationService notificationService =
+    new NotificationService(
+        borrowRepository,
+        userRepository,
+        emailService,
+        notificationRepository);
 
 
             IUserService userService = new UserService(
@@ -42,9 +69,9 @@ namespace Library.UI
 
             IBookService bookService = new BookService(bookRepository);
 
-            UserMenu userMenu = new UserMenu(bookService, borrowService);
+            UserMenu userMenu = new UserMenu(bookService, borrowService, notificationService);
 
-            AdminMenu adminMenu = new AdminMenu(bookService, borrowService,notificationService);
+            AdminMenu adminMenu = new AdminMenu(bookService, borrowService,notificationService,categoryService);
 
             MainMenu mainMenu = new MainMenu(
                 userService,

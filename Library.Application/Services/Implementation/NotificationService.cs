@@ -10,6 +10,7 @@ namespace Library.Application.Services.Implementation
 {
     public class NotificationService : INotificationService
     {
+        private readonly INotificationRepository _notificationRepository;
         private readonly IBorrowRepository _borrowRepository;
         private readonly IUserRepository _userRepository;
         private readonly IEmailService _emailService;
@@ -17,11 +18,13 @@ namespace Library.Application.Services.Implementation
         public NotificationService(
             IBorrowRepository borrowRepository,
             IUserRepository userRepository,
-            IEmailService emailService)
+            IEmailService emailService,
+            INotificationRepository notificationRepository)
         {
             _borrowRepository = borrowRepository;
             _userRepository = userRepository;
             _emailService = emailService;
+            _notificationRepository = notificationRepository;
         }
 
         public int SendDueDateNotifications()
@@ -73,10 +76,31 @@ namespace Library.Application.Services.Implementation
 
                 _emailService.SendEmail(user.Email, subject, body);
 
+                Notification notification = new Notification
+                {
+                    UserId = user.Id,
+                    BorrowRecordId = record.Id,
+                    Message = subject,
+                    SentDate = DateTime.Now,
+                    IsSent = true
+                };
+
+                _notificationRepository.Add(notification);
+
                 sentCount++;
             }
 
             return sentCount;
         }
+
+        public List<Notification> GetUserNotifications(int userId)
+        {
+            return _notificationRepository.GetAll()
+                .Where(x => x.UserId == userId && x.IsSent)
+                .OrderByDescending(x => x.SentDate)
+                .ToList();
+        }
+
+
     }
 }

@@ -24,7 +24,7 @@ namespace Library.Infrastructure.Repositories
 
                 var parts = line.Split('|');
 
-                if (parts.Length != 5)
+                if (parts.Length != 5 && parts.Length != 6)
                     continue;
 
                 books.Add(new Book
@@ -33,7 +33,11 @@ namespace Library.Infrastructure.Repositories
                     Title = parts[1],
                     Author = parts[2],
                     ISBN = parts[3],
-                    Quantity = int.Parse(parts[4])
+                    Quantity = int.Parse(parts[4]),
+                    CategoryId = parts.Length == 6 &&
+             int.TryParse(parts[5], out int categoryId)
+    ? categoryId
+    : null
                 });
             }
 
@@ -68,7 +72,7 @@ namespace Library.Infrastructure.Repositories
             Directory.CreateDirectory("Data");
 
             string line =
-                $"{book.Id}|{book.Title}|{book.Author}|{book.ISBN}|{book.Quantity}";
+                $"{book.Id}|{book.Title}|{book.Author}|{book.ISBN}|{book.Quantity}|{book.CategoryId}";
 
             File.AppendAllLines(_filePath, new[] { line });
         }
@@ -86,6 +90,7 @@ namespace Library.Infrastructure.Repositories
             existingBook.Author = book.Author;
             existingBook.ISBN = book.ISBN;
             existingBook.Quantity = book.Quantity;
+            existingBook.CategoryId = book.CategoryId;
 
             SaveAll(books);
         }
@@ -109,7 +114,7 @@ namespace Library.Infrastructure.Repositories
             Directory.CreateDirectory("Data");
 
             var lines = books.Select(book =>
-                $"{book.Id}|{book.Title}|{book.Author}|{book.ISBN}|{book.Quantity}");
+                $"{book.Id}|{book.Title}|{book.Author}|{book.ISBN}|{book.Quantity}|{book.CategoryId}");
 
             File.WriteAllLines(_filePath, lines);
         }

@@ -23,3 +23,15 @@
 25.12.2026 16:24:55 - 192.168.0.105 - User ff@ff logged in.
 25.12.2026 16:26:28 - 192.168.0.105 - User ll@ll registered with verification code 2071.
 25.12.2026 16:27:45 - 192.168.0.105 - User ll@ll logged in.
+29.12.2026 11:35:12 - 192.168.0.105 - User zz@zz registered with verification code 1713.
+29.12.2026 11:35:26 - 192.168.0.105 - User zz@zz verified successfully.
+29.12.2026 11:35:41 - 192.168.0.105 - User zz@zz logged in.
+29.12.2026 11:39:31 - 192.168.0.105 - User zz@zz logged in.
+29.12.2026 11:41:52 - 192.168.0.105 - User zz@zz logged in.
+29.12.2026 11:45:47 - 192.168.0.105 - User xx@xx registered with verification code 9546.
+29.12.2026 11:46:52 - 192.168.0.105 - User xx@xx logged in.
+29.12.2026 11:48:49 - 192.168.0.105 - User xx@xx logged in.
+29.12.2026 11:49:15 - 192.168.0.105 - User zz@zz logged in.
+29.12.2026 11:50:01 - 192.168.0.105 - User xx@xx logged in.
+29.12.2026 11:52:02 - 192.168.0.105 - User xx@xx logged in.
+29.12.2026 11:53:51 - 192.168.0.105 - User xx@xx logged in.

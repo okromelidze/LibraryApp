@@ -1,5 +1,6 @@
 ﻿using Library.Application.Services.Interfaces;
 using Library.Domain.Models;
+using Library.UI.Helpers;
 using Spectre.Console;
 using System;
 using System.Collections.Generic;
@@ -9,16 +10,22 @@ namespace Library.UI.Menus
 {
     public class AdminMenu
     {
+        private readonly ICategoryService _categoryService;
         private readonly IBookService _bookService;
         private readonly IBorrowService _borrowService;
 
         private readonly INotificationService _notificationService;
 
-        public AdminMenu(IBookService bookService,IBorrowService borrowService,INotificationService notificationService)
+        public AdminMenu(
+    IBookService bookService,
+    IBorrowService borrowService,
+    INotificationService notificationService,
+    ICategoryService categoryService)
         {
             _bookService = bookService;
             _borrowService = borrowService;
             _notificationService = notificationService;
+            _categoryService = categoryService;
         }
 
         public void Show()
@@ -27,49 +34,175 @@ namespace Library.UI.Menus
             {
                 Console.Clear();
 
-                Console.WriteLine("===== ADMIN MENU =====");
+                AnsiConsole.Write(
+                    new FigletText("ADMIN")
+                        .Centered()
+                        .Color(Color.Red));
 
-                 var choice = AnsiConsole.Prompt(
-    new SelectionPrompt<string>()
-        .Title("Please select an option:")
-        .AddChoices("1.View Books", "2.Add Book", "3.Update Book", "4.Delete Book", "5.Manage Borrow Requests", "6.Send Notifications", "0.Logout"));
+                string choice = MenuHelper.Select(
+                    "[yellow]ADMIN DASHBOARD[/]",
+                    "View Books",
+                    "Add Book",
+                    "Update Book",
+                    "Delete Book",
+                    "Manage Borrow Requests",
+                    "Send Notifications",
+                    "Add Category",
+                    "View Categories",
+                    "Logout"
+                );
 
                 switch (choice)
                 {
-                    case "1.View Books":
+                    case "View Books":
                         ViewBooks();
                         break;
 
-                    case "2.Add Book":
+                    case "Add Book":
                         AddBook();
                         break;
 
-                    case "3.Update Book":
+                    case "Update Book":
                         UpdateBook();
                         break;
 
-                    case "4.Delete Book":
+                    case "Delete Book":
                         DeleteBook();
                         break;
-                    case "5.Manage Borrow Requests":
+
+                    case "Manage Borrow Requests":
                         ManageBorrowRequests();
                         break;
-                    case "6.Send Notifications":
+
+                    case "Send Notifications":
                         SendNotifications();
                         break;
 
-                    case "0.Logout":
-                        return;
-
-                    default:
-                        Console.WriteLine("Invalid choice!");
-                        Console.ReadKey();
+                    case "Add Category":
+                        AddCategory();
                         break;
-                }
 
+                    case "View Categories":
+                        ViewCategories();
+                        break;
+
+                    case "Logout":
+                        return;
+                }
+            }
+        }
+
+        private void AddCategory()
+        {
+            Console.Clear();
+
+            BookCategory category = new BookCategory();
+
+            Console.Write("Category name: ");
+            category.Name = Console.ReadLine() ?? "";
+
+            Console.Write("Description: ");
+            category.Description = Console.ReadLine() ?? "";
+
+            if (string.IsNullOrWhiteSpace(category.Name) ||
+                category.Name.Contains('|') ||
+                category.Description.Contains('|'))
+            {
+                Console.WriteLine("Invalid category data.");
+                Console.ReadKey();
+                return;
             }
 
+            _categoryService.AddCategory(category);
+
+            Console.WriteLine("Category added successfully!");
+            Console.ReadKey();
         }
+
+
+        private void ViewCategories()
+        {
+            while (true)
+            {
+                Console.Clear();
+
+                var categories = _categoryService.GetCategories();
+
+                if (categories.Count == 0)
+                {
+                    Console.WriteLine("No categories available.");
+                    MenuHelper.Pause();
+                    return;
+                }
+
+                var options = categories
+                    .Select(x => $"{x.Id}. {x.Name}")
+                    .ToList();
+
+                options.Add("Back");
+
+                string choice = MenuHelper.Select(
+                    "[yellow]SELECT CATEGORY[/]",
+                    options.ToArray());
+
+                if (choice == "Back")
+                    return;
+
+                var selectedCategory = categories
+                    .FirstOrDefault(x =>
+                        $"{x.Id}. {x.Name}" == choice);
+
+                if (selectedCategory == null)
+                    continue;
+
+                ShowCategoryBooks(selectedCategory);
+            }
+        }
+
+        private void ShowCategoryBooks(BookCategory category)
+        {
+            Console.Clear();
+
+            var books = _bookService.GetCatalog()
+                .Where(x => x.CategoryId == category.Id)
+                .ToList();
+
+            AnsiConsole.MarkupLine(
+                $"[yellow]Category: {Markup.Escape(category.Name)}[/]");
+
+            Console.WriteLine();
+
+            if (books.Count == 0)
+            {
+                Console.WriteLine("No books in this category.");
+                MenuHelper.Pause();
+                return;
+            }
+
+            var table = new Table();
+
+            table.Border(TableBorder.Rounded);
+
+            table.AddColumn("Title");
+            table.AddColumn("Author");
+            table.AddColumn("ISBN");
+            table.AddColumn("Quantity");
+
+            foreach (var book in books)
+            {
+                table.AddRow(
+                    Markup.Escape(book.Title),
+                    Markup.Escape(book.Author),
+                    Markup.Escape(book.ISBN),
+                    book.Quantity.ToString());
+            }
+
+            AnsiConsole.Write(table);
+
+            MenuHelper.Pause();
+        }
+
+
         private void SendNotifications()
         {
             Console.Clear();
@@ -129,6 +262,43 @@ namespace Library.UI.Menus
             Console.Write("Quantity: ");
             book.Quantity = int.Parse(Console.ReadLine()!);
 
+            var categories = _categoryService.GetCategories();
+
+            if (categories.Count > 0)
+            {
+                Console.WriteLine("Available categories:");
+
+                foreach (var category in categories)
+                {
+                    Console.WriteLine($"{category.Id}. {category.Name}");
+                }
+
+                Console.Write("Enter Category ID (0 for none): ");
+
+                if (!int.TryParse(Console.ReadLine(), out int categoryId))
+                {
+                    Console.WriteLine("Invalid Category ID.");
+                    Console.ReadKey();
+                    return;
+                }
+
+                if (categoryId == 0)
+                {
+                    book.CategoryId = null;
+                }
+                else if (categories.Any(x => x.Id == categoryId))
+                {
+                    book.CategoryId = categoryId;
+                }
+                else
+                {
+                    Console.WriteLine("Category not found.");
+                    Console.ReadKey();
+                    return;
+                }
+            }
+
+
             _bookService.AddBook(book);
 
             Console.WriteLine("Book added successfully!");
@@ -141,34 +311,31 @@ namespace Library.UI.Menus
 
             var books = _bookService.GetCatalog();
 
-            if (!books.Any())
+            if (books.Count == 0)
             {
                 Console.WriteLine("No books available.");
-                Console.ReadKey();
+                MenuHelper.Pause();
                 return;
             }
 
-            for (int i = 0; i < books.Count; i++)
-            {
-                Console.WriteLine($"{i + 1}. {books[i].Title}");
-            }
+            var options = books
+                .Select(x => $"{x.Title} | {x.Author} | {x.Id}")
+                .ToList();
 
-            Console.WriteLine("0. Back");
-            Console.Write("Select book: ");
+            options.Add("Back");
 
-            if (!int.TryParse(Console.ReadLine(), out int choice) ||
-                choice < 0 ||
-                choice > books.Count)
-            {
-                Console.WriteLine("Invalid choice!");
-                Console.ReadKey();
-                return;
-            }
+            string choice = MenuHelper.Select(
+                "SELECT BOOK TO UPDATE",
+                options.ToArray());
 
-            if (choice == 0)
+            if (choice == "Back")
                 return;
 
-            var book = books[choice - 1];
+            var book = books.FirstOrDefault(x =>
+                $"{x.Title} | {x.Author} | {x.Id}" == choice);
+
+            if (book == null)
+                return;
 
             Console.Write("New Title: ");
             book.Title = Console.ReadLine()!;
@@ -184,8 +351,8 @@ namespace Library.UI.Menus
             if (!int.TryParse(Console.ReadLine(), out int quantity) ||
                 quantity < 0)
             {
-                Console.WriteLine("Invalid quantity!");
-                Console.ReadKey();
+                Console.WriteLine("Invalid quantity.");
+                MenuHelper.Pause();
                 return;
             }
 
@@ -194,7 +361,7 @@ namespace Library.UI.Menus
             _bookService.UpdateBook(book);
 
             Console.WriteLine("Book updated successfully!");
-            Console.ReadKey();
+            MenuHelper.Pause();
         }
 
         private void DeleteBook()
@@ -203,133 +370,106 @@ namespace Library.UI.Menus
 
             var books = _bookService.GetCatalog();
 
-            if (!books.Any())
+            if (books.Count == 0)
             {
                 Console.WriteLine("No books available.");
-                Console.ReadKey();
+                MenuHelper.Pause();
                 return;
             }
 
-            Console.WriteLine("===== DELETE BOOK =====");
+            var options = books
+                .Select(x => $"{x.Title} | {x.Author} | {x.Id}")
+                .ToList();
 
-            for (int i = 0; i < books.Count; i++)
-            {
-                Console.WriteLine(
-                    $"{i + 1}. {books[i].Title} | {books[i].Author}");
-            }
+            options.Add("Back");
 
-            Console.WriteLine("0. Back");
-            Console.Write("\nSelect book to delete: ");
+            string choice = MenuHelper.Select(
+                "SELECT BOOK TO DELETE",
+                options.ToArray());
 
-            if (!int.TryParse(Console.ReadLine(), out int choice) ||
-                choice < 0 ||
-                choice > books.Count)
-            {
-                Console.WriteLine("Invalid choice!");
-                Console.ReadKey();
-                return;
-            }
-
-            if (choice == 0)
+            if (choice == "Back")
                 return;
 
-            var selectedBook = books[choice - 1];
+            var selectedBook = books.FirstOrDefault(x =>
+                $"{x.Title} | {x.Author} | {x.Id}" == choice);
 
-            Console.WriteLine($"\nSelected book: {selectedBook.Title}");
-            Console.Write("Are you sure you want to delete this book? (yes/no): ");
-
-            string confirmation = Console.ReadLine()!;
-
-            if (confirmation?.Trim().ToLower() != "yes")
-            {
-                Console.WriteLine("Deletion cancelled.");
-                Console.ReadKey();
+            if (selectedBook == null)
                 return;
-            }
+
+            string confirmation = MenuHelper.Select(
+                $"Delete {selectedBook.Title}?",
+                "Yes",
+                "No");
+
+            if (confirmation == "No")
+                return;
 
             _bookService.DeleteBook(selectedBook.Id);
 
             Console.WriteLine("Book deleted successfully!");
-
-            Console.ReadKey();
+            MenuHelper.Pause();
         }
+
+
+
         private void ManageBorrowRequests()
         {
-
-
-
-
             Console.Clear();
 
             var requests = _borrowService.GetPendingRequests();
 
-            if (!requests.Any())
+            if (requests.Count == 0)
             {
                 Console.WriteLine("No pending requests.");
-                Console.ReadKey();
+                MenuHelper.Pause();
                 return;
             }
 
-            Console.WriteLine("===== PENDING REQUESTS =====");
+            var options = requests
+                .Select(x => $"User: {x.UserId} | Book: {x.BookId} | {x.Id}")
+                .ToList();
 
-            for (int i = 0; i < requests.Count; i++)
-            {
-                var book = _bookService.GetBookById(requests[i].BookId);
+            options.Add("Back");
 
-                Console.WriteLine(
-                    $"{i + 1}. {book?.Title ?? "Unknown Book"} " +
-                    $"| User ID: {requests[i].UserId}");
-            }
+            string choice = MenuHelper.Select(
+                "PENDING REQUESTS",
+                options.ToArray());
 
-            Console.WriteLine("0. Back");
-            Console.Write("Select request: ");
-
-            if (!int.TryParse(Console.ReadLine(), out int choice) ||
-                choice < 0 ||
-                choice > requests.Count)
-            {
-                Console.WriteLine("Invalid choice.");
-                Console.ReadKey();
-                return;
-            }
-
-            if (choice == 0)
+            if (choice == "Back")
                 return;
 
-            var request = requests[choice - 1];
+            var request = requests.FirstOrDefault(x =>
+                $"User: {x.UserId} | Book: {x.BookId} | {x.Id}" == choice);
 
-            Console.WriteLine("1. Approve");
-            Console.WriteLine("2. Reject");
-            Console.WriteLine("0. Cancel");
+            if (request == null)
+                return;
 
-            string action = Console.ReadLine()!;
+            string action = MenuHelper.Select(
+                "SELECT ACTION",
+                "Approve",
+                "Reject",
+                "Cancel");
 
             bool success;
 
             switch (action)
             {
-                case "1":
+                case "Approve":
                     success = _borrowService.ApproveRequest(request.Id);
                     break;
 
-                case "2":
+                case "Reject":
                     success = _borrowService.RejectRequest(request.Id);
                     break;
 
-                case "0":
-                    return;
-
                 default:
-                    Console.WriteLine("Invalid choice.");
-                    Console.ReadKey();
                     return;
             }
 
             Console.WriteLine(
-                success ? "Request processed successfully!"
-                        : "Operation failed!");
+                success ? "Request processed!" : "Operation failed!");
 
-            Console.ReadKey();
+            MenuHelper.Pause();
         }
     }
 }

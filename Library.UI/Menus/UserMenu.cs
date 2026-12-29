@@ -1,6 +1,7 @@
 ﻿using Library.Application.Services.Implementation;
 using Library.Application.Services.Interfaces;
 using Library.Domain.Models;
+using Library.UI.Helpers;
 using Microsoft.VisualBasic;
 using Spectre.Console;
 using System;
@@ -14,15 +15,18 @@ namespace Library.UI.Menus
     {
         private readonly IBookService _bookService;
         private readonly IBorrowService _borrowService;
+        private readonly INotificationService _notificationService;
 
         private int _currentUserId;
 
         public UserMenu(
             IBookService bookService,
-            IBorrowService borrowService)
+            IBorrowService borrowService,
+            INotificationService notificationService)
         {
             _bookService = bookService;
             _borrowService = borrowService;
+            _notificationService = notificationService;
         }
 
         public void Show(int userId)
@@ -33,45 +37,90 @@ namespace Library.UI.Menus
             {
                 Console.Clear();
 
-                Console.WriteLine("===== USER MENU =====");
-                Console.WriteLine("1. View Catalog");
-                Console.WriteLine("2. Search Books");
-                Console.WriteLine("3. Borrow Book");
-                Console.WriteLine("4. Return Book");
-                Console.WriteLine("5. My Fines");
-                Console.WriteLine("0. Logout");
+                AnsiConsole.Write(
+                    new FigletText("LIBRARY")
+                        .Centered()
+                        .Color(Color.Green));
 
-                var choice = AnsiConsole.Prompt(
-    new SelectionPrompt<string>()
-        .Title("Please select an option:")
-        .AddChoices("1. View Catalog", "2. Add Book", "3. Update Book", "4. Delete Book", "5. Manage Borrow Requests", "6. Send Notifications", "0. Logout"));
+                string choice = MenuHelper.Select(
+                    "[yellow]USER DASHBOARD[/]",
+                    "View Catalog",
+                    "Search Books",
+                    "Borrow Book",
+                    "Return Book",
+                    "My Fines",
+                    "Notifications",
+                    "Logout"
+                );
 
                 switch (choice)
                 {
-                    case "1":
+                    case "View Catalog":
                         ShowCatalog();
                         break;
 
-                    case "2":
+                    case "Search Books":
                         SearchMenu();
                         break;
 
-                    case "3":
+                    case "Borrow Book":
                         BorrowBook();
                         break;
 
-                    case "4":
+                    case "Return Book":
                         ReturnBook();
                         break;
-                    case "5":
+
+                    case "My Fines":
                         ShowMyFines();
                         break;
 
-                    case "0":
+                    case "Notifications":
+                        ShowNotifications();
+                        break;
+
+                    case "Logout":
                         return;
                 }
             }
         }
+
+
+        private void ShowNotifications()
+        {
+            Console.Clear();
+
+            var notifications = _notificationService
+                .GetUserNotifications(_currentUserId);
+
+            Console.WriteLine("===== MY NOTIFICATIONS =====");
+
+            if (notifications.Count == 0)
+            {
+                Console.WriteLine("You have no notifications.");
+                MenuHelper.Pause();
+                return;
+            }
+
+            var table = new Table();
+
+            table.Border(TableBorder.Rounded);
+
+            table.AddColumn("Date");
+            table.AddColumn("Message");
+
+            foreach (var notification in notifications)
+            {
+                table.AddRow(
+                    notification.SentDate.ToString("dd/MM/yyyy HH:mm"),
+                    Markup.Escape(notification.Message));
+            }
+
+            AnsiConsole.Write(table);
+
+            MenuHelper.Pause();
+        }
+
 
 
         private void ShowMyFines()
@@ -112,31 +161,24 @@ namespace Library.UI.Menus
             {
                 Console.Clear();
 
-                Console.WriteLine("===== SEARCH MENU =====");
-
-                Console.WriteLine("1. Search By Title");
-                Console.WriteLine("2. Search By Author");
-                Console.WriteLine("0. Back");
-
-                string choice = Console.ReadLine()!;
+                string choice = MenuHelper.Select(
+                    "SEARCH BOOKS",
+                    "Search By Title",
+                    "Search By Author",
+                    "Back");
 
                 switch (choice)
                 {
-                    case "1":
+                    case "Search By Title":
                         SearchByTitle();
                         break;
 
-                    case "2":
+                    case "Search By Author":
                         SearchByAuthor();
                         break;
 
-                    case "0":
+                    case "Back":
                         return;
-
-                    default:
-                        Console.WriteLine("Invalid choice");
-                        Console.ReadKey();
-                        break;
                 }
             }
         }
@@ -204,55 +246,53 @@ namespace Library.UI.Menus
                 .Where(x => x.Quantity > 0)
                 .ToList();
 
-            if (!books.Any())
+            if (books.Count == 0)
             {
                 Console.WriteLine("No books available.");
-                Console.ReadKey();
+                MenuHelper.Pause();
                 return;
             }
 
-            Console.WriteLine("===== BORROW BOOK =====");
+            var options = books
+                .Select(x => $"{x.Title} | Available: {x.Quantity} | {x.Id}")
+                .ToList();
 
-            for (int i = 0; i < books.Count; i++)
-            {
-                Console.WriteLine(
-                    $"{i + 1}. {books[i].Title} | Available: {books[i].Quantity}");
-            }
+            options.Add("Back");
 
-            Console.WriteLine("0. Back");
-            Console.Write("Select book: ");
+            string choice = MenuHelper.Select(
+                "SELECT BOOK TO BORROW",
+                options.ToArray());
 
-            if (!int.TryParse(Console.ReadLine(), out int choice) ||
-                choice < 0 ||
-                choice > books.Count)
-            {
-                Console.WriteLine("Invalid choice.");
-                Console.ReadKey();
-                return;
-            }
-
-            if (choice == 0)
+            if (choice == "Back")
                 return;
 
-            var selectedBook = books[choice - 1];
+            var book = books.FirstOrDefault(x =>
+                $"{x.Title} | Available: {x.Quantity} | {x.Id}" == choice);
+
+            if (book == null)
+                return;
 
             Console.Write("How many days? ");
 
-            if (!int.TryParse(Console.ReadLine(), out int days) || days <= 0)
+            if (!int.TryParse(Console.ReadLine(), out int days) ||
+                days <= 0)
             {
-                Console.WriteLine("Invalid number of days.");
-                Console.ReadKey();
+                Console.WriteLine("Invalid days.");
+                MenuHelper.Pause();
                 return;
             }
 
             bool success = _borrowService.BorrowBook(
                 _currentUserId,
-                selectedBook.Id,
+                book.Id,
                 days);
 
-            Console.WriteLine(success? "Borrow request submitted! Status: Pending": "Borrow request failed.");
+            Console.WriteLine(
+                success
+                    ? "Borrow request sent! Status: Pending"
+                    : "Borrow request failed.");
 
-            Console.ReadKey();
+            MenuHelper.Pause();
         }
 
         private void ReturnBook()
@@ -261,52 +301,50 @@ namespace Library.UI.Menus
 
             var records = _borrowService
                 .GetUserBorrowRecords(_currentUserId)
-                .Where(x => x.Status ==BorrowStatus.Approved)
+                .Where(x => x.Status == BorrowStatus.Approved)
                 .ToList();
 
-            if (!records.Any())
+            if (records.Count == 0)
             {
                 Console.WriteLine("You have no borrowed books.");
-                Console.ReadKey();
+                MenuHelper.Pause();
                 return;
             }
 
-            Console.WriteLine("===== RETURN BOOK =====");
-
-            for (int i = 0; i < records.Count; i++)
+            var options = records.Select(x =>
             {
-                var book = _bookService.GetBookById(records[i].BookId);
+                var book = _bookService.GetBookById(x.BookId);
 
-                var dueDate = records[i].ReturnDate?.ToString("d") ?? "Not set";
-                Console.WriteLine(
-    $"{i + 1}. {book?.Title ?? "Unknown Book"} | Due: {dueDate}");
-            }
+                return $"{book?.Title ?? "Unknown Book"} | Due: {x.ReturnDate:d} | {x.Id}";
+            }).ToList();
 
-            Console.WriteLine("0. Back");
-            Console.Write("Select book to return: ");
+            options.Add("Back");
 
-            if (!int.TryParse(Console.ReadLine(), out int choice) ||
-                choice < 0 ||
-                choice > records.Count)
+            string choice = MenuHelper.Select(
+                "SELECT BOOK TO RETURN",
+                options.ToArray());
+
+            if (choice == "Back")
+                return;
+
+            var record = records.FirstOrDefault(x =>
             {
-                Console.WriteLine("Invalid choice.");
-                Console.ReadKey();
-                return;
-            }
+                var book = _bookService.GetBookById(x.BookId);
 
-            if (choice == 0)
-                return;
+                return $"{book?.Title ?? "Unknown Book"} | Due: {x.ReturnDate:d} | {x.Id}" == choice;
+            });
 
-            var selectedRecord = records[choice - 1];
+            if (record == null)
+                return;
 
             bool success = _borrowService.ReturnBook(
                 _currentUserId,
-                selectedRecord.BookId);
+                record.BookId);
 
             Console.WriteLine(
-                success ? "Book returned successfully!" : "Return failed.");
+                success ? "Book returned!" : "Return failed.");
 
-            Console.ReadKey();
+            MenuHelper.Pause();
         }
     }
 }
